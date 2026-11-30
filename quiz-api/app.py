@@ -1,8 +1,14 @@
-from flask import Flask
+from flask import Flask, request
 from flask_cors import CORS
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from jwt_utils import JwtError, build_token, decode_token
+from services.question_service import insert_question
 
 app = Flask(__name__)
 CORS(app)
+
+ADMIN_PASSWORD_HASH = generate_password_hash("admin1234")
 
 @app.route('/')
 def hello_world():
@@ -12,6 +18,47 @@ def hello_world():
 @app.route('/quiz-info', methods=['GET'])
 def GetQuizInfo():
 	return {"size": 0, "scores": []}, 200
+
+@app.route('/login', methods=['POST'])
+def login():
+    payload = request.get_json(silent=True)
+    
+    if not payload or 'password' not in payload:
+        return {"error": "Mot de passe manquant"}, 400
+
+    password = payload['password']
+
+    if check_password_hash(ADMIN_PASSWORD_HASH, password):
+        token = build_token()
+        return {"access_token": token}, 200
+
+    return {"error": "Unauthorized"}, 401
+
+@app.route("/questions", methods=["POST"])
+def post_question():
+    auth_header = request.headers.get("Authorization", "")
+    parts = auth_header.split()
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return {"error": "Unauthorized"}, 401
+
+    token = parts[1]
+    try:
+        subject = decode_token(token)
+    except JwtError as e:
+        return {"error": str(e)}, 401
+
+    if subject != "quiz-app-admin":
+        return {"error": "Forbidden"}, 403
+
+    payload = request.get_json(silent=True)
+    if not payload:
+        return {"error": "Invalid payload"}, 400
+
+    try:
+        question_id = insert_question(payload)
+        return {"id": question_id}, 200
+    except Exception as e:
+        return {"error": str(e)}, 500
 
 if __name__ == "__main__":
     app.run()
