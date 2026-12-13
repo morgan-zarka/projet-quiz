@@ -81,7 +81,7 @@ def get_question(question_id):
         question_row = cursor.fetchone()
 
         if question_row is None:
-            raise ValueError(f"Question {question_id} non trouvée")
+            return None
 
         question = {
             "id": question_row["id"],

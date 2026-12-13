@@ -79,6 +79,8 @@ def delete_question_route(question_id):
     try:
         delete_question(question_id)
         return {}, 204
+    except ValueError as e:
+        return {"error": str(e)}, 404
     except Exception as e:
         return {"error": str(e)}, 500
 
@@ -108,6 +110,10 @@ def delete_all_questions_route():
 def get_question_route(question_id):
     try:
         question = get_question(question_id)
+
+        if question is None:
+            return {"error": f"Question {question_id} non trouvée"}, 404
+
         return question, 200
     except Exception as e:
         return {"error": str(e)}, 500
