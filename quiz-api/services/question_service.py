@@ -68,3 +68,30 @@ def insert_question(question_data):
         raise
     finally:
         conn.close()
+
+def get_question(question_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            "SELECT * FROM questions WHERE id = ?",
+            (question_id,),
+        )
+        question_row = cursor.fetchone()
+
+        if question_row is None:
+            raise ValueError(f"Question {question_id} non trouvée")
+
+        question = {
+            "id": question_row["id"],
+            "position": question_row["position"],
+            "title": question_row["titre"],
+            "text": question_row["texte"],
+            "image": question_row["img"],
+            "possibleAnswers": json.loads(question_row["possibleAnswers"]),
+        }
+
+        return question
+    finally:
+        conn.close()

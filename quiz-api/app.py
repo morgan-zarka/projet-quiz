@@ -3,7 +3,7 @@ from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from jwt_utils import JwtError, build_token, decode_token
-from services.question_service import insert_question
+from services.question_service import insert_question, get_question
 
 app = Flask(__name__)
 CORS(app)
@@ -35,7 +35,7 @@ def login():
     return {"error": "Unauthorized"}, 401
 
 @app.route("/questions", methods=["POST"])
-def post_question():
+def post_question_route():
     auth_header = request.headers.get("Authorization", "")
     parts = auth_header.split()
     if len(parts) != 2 or parts[0].lower() != "bearer":
@@ -57,6 +57,14 @@ def post_question():
     try:
         question_id = insert_question(payload)
         return {"id": question_id}, 200
+    except Exception as e:
+        return {"error": str(e)}, 500
+
+@app.route("/questions/<int:question_id>", methods=["GET"])
+def get_question_route(question_id):
+    try:
+        question = get_question(question_id)
+        return question, 200
     except Exception as e:
         return {"error": str(e)}, 500
 
