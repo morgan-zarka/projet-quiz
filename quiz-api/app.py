@@ -3,7 +3,7 @@ from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from jwt_utils import JwtError, build_token, decode_token
-from services.question_service import insert_question, get_question
+from services.question_service import delete_all_questions, delete_question, insert_question, get_question
 
 app = Flask(__name__)
 CORS(app)
@@ -57,6 +57,50 @@ def post_question_route():
     try:
         question_id = insert_question(payload)
         return {"id": question_id}, 200
+    except Exception as e:
+        return {"error": str(e)}, 500
+
+@app.route("/questions/<int:question_id>", methods=["DELETE"])
+def delete_question_route(question_id):
+    auth_header = request.headers.get("Authorization", "")
+    parts = auth_header.split()
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return {"error": "Unauthorized"}, 401
+
+    token = parts[1]
+    try:
+        subject = decode_token(token)
+    except JwtError as e:
+        return {"error": str(e)}, 401
+
+    if subject != "quiz-app-admin":
+        return {"error": "Forbidden"}, 403
+
+    try:
+        delete_question(question_id)
+        return {}, 204
+    except Exception as e:
+        return {"error": str(e)}, 500
+
+@app.route("/questions/all", methods=["DELETE"])
+def delete_all_questions_route():
+    auth_header = request.headers.get("Authorization", "")
+    parts = auth_header.split()
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return {"error": "Unauthorized"}, 401
+
+    token = parts[1]
+    try:
+        subject = decode_token(token)
+    except JwtError as e:
+        return {"error": str(e)}, 401
+
+    if subject != "quiz-app-admin":
+        return {"error": "Forbidden"}, 403
+
+    try:
+        delete_all_questions()
+        return {}, 204
     except Exception as e:
         return {"error": str(e)}, 500
 

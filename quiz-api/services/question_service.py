@@ -95,3 +95,41 @@ def get_question(question_id):
         return question
     finally:
         conn.close()
+
+def delete_question(question_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute("BEGIN IMMEDIATE")
+
+        cursor.execute(
+            "DELETE FROM questions WHERE id = ?",
+            (question_id,),
+        )
+
+        if cursor.rowcount == 0:
+            raise ValueError(f"Question {question_id} non trouvée")
+
+        cursor.execute("COMMIT")
+    except Exception:
+        if conn.in_transaction:
+            cursor.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()
+
+def delete_all_questions():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute("BEGIN IMMEDIATE")
+        cursor.execute("DELETE FROM questions")
+        cursor.execute("COMMIT")
+    except Exception:
+        if conn.in_transaction:
+            cursor.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()
