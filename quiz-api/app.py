@@ -30,7 +30,7 @@ def login():
 
     if check_password_hash(ADMIN_PASSWORD_HASH, password):
         token = build_token()
-        return {"access_token": token}, 200
+        return {"token": token}, 200
 
     return {"error": "Unauthorized"}, 401
 
