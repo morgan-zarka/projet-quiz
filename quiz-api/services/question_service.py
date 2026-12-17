@@ -130,6 +130,11 @@ def delete_question(question_id):
     try:
         cursor.execute("BEGIN IMMEDIATE")
 
+        position = cursor.execute(
+            "SELECT position FROM questions WHERE id = ?",
+            (question_id,),
+        ).fetchone()
+
         cursor.execute(
             "DELETE FROM questions WHERE id = ?",
             (question_id,),
@@ -137,6 +142,15 @@ def delete_question(question_id):
 
         if cursor.rowcount == 0:
             raise ValueError(f"Question {question_id} non trouvée")
+
+        cursor.execute(
+            "UPDATE questions SET position = -(position - 1) WHERE position > ?",
+            (position["position"],),
+        )
+
+        cursor.execute(
+            "UPDATE questions SET position = -position WHERE position < 0"
+        )
 
         cursor.execute("COMMIT")
     except Exception:
@@ -168,25 +182,46 @@ def update_question(question_id, payload):
     try:
         cursor.execute("BEGIN IMMEDIATE")
 
-        cursor.execute(
-            "SELECT * FROM questions WHERE id = ?",
-            (question_id,),
-        )
+        cursor.execute("SELECT * FROM questions WHERE id = ?", (question_id,))
         question_row = cursor.fetchone()
 
         if question_row is None:
             raise ValueError(f"Question {question_id} non trouvée")
 
+        old_pos = question_row["position"]
+        new_pos = payload.get("position", old_pos)
+
+        if new_pos != old_pos:
+            cursor.execute("UPDATE questions SET position = -999999 WHERE id = ?", (question_id,))
+
+            if new_pos < old_pos:
+                cursor.execute(
+                    "UPDATE questions SET position = -(position + 1) WHERE position >= ? AND position < ?",
+                    (new_pos, old_pos),
+                )
+            else:
+                cursor.execute(
+                    "UPDATE questions SET position = -(position - 1) WHERE position > ? AND position <= ?",
+                    (old_pos, new_pos),
+                )
+
+            cursor.execute(
+                "UPDATE questions SET position = -position WHERE position < 0 AND id != ?",
+                (question_id,),
+            )
+
         cursor.execute(
-            "UPDATE questions SET titre = ?, texte = ?, img = ?, possibleAnswers = ?, position = ? WHERE id = ?",
+            """UPDATE questions 
+               SET titre = ?, texte = ?, img = ?, possibleAnswers = ?, position = ? 
+               WHERE id = ?""",
             (
                 payload.get("title", question_row["titre"]),
                 payload.get("text", question_row["texte"]),
                 payload.get("image", question_row["img"]),
                 json.dumps(payload.get("possibleAnswers", json.loads(question_row["possibleAnswers"]))),
-                payload.get("position", question_row["position"]),
+                new_pos,
                 question_id,
-            )
+            ),
         )
 
         cursor.execute("COMMIT")
