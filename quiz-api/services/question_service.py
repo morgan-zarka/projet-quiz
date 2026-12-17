@@ -96,6 +96,33 @@ def get_question(question_id):
     finally:
         conn.close()
 
+def get_question_by_position(position):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            "SELECT * FROM questions WHERE position = ?",
+            (position,),
+        )
+        question_row = cursor.fetchone()
+
+        if question_row is None:
+            return None
+
+        question = {
+            "id": question_row["id"],
+            "position": question_row["position"],
+            "title": question_row["titre"],
+            "text": question_row["texte"],
+            "image": question_row["img"],
+            "possibleAnswers": json.loads(question_row["possibleAnswers"]),
+        }
+
+        return question
+    finally:
+        conn.close()
+
 def delete_question(question_id):
     conn = get_db_connection()
     cursor = conn.cursor()

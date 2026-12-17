@@ -3,7 +3,7 @@ from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from jwt_utils import JwtError, build_token, decode_token
-from services.question_service import delete_all_questions, delete_question, insert_question, get_question
+from services.question_service import delete_all_questions, delete_question, get_question_by_position, insert_question, get_question
 
 app = Flask(__name__)
 CORS(app)
@@ -103,6 +103,21 @@ def delete_all_questions_route():
     try:
         delete_all_questions()
         return {}, 204
+    except Exception as e:
+        return {"error": str(e)}, 500
+
+@app.route("/questions", methods=["GET"])
+def get_question_by_position_route():
+    try:
+        position = request.args.get("position", type=int)
+
+        if position is None:
+            return {"error": "Le paramètre 'position' est manquant"}, 400
+
+        question = get_question_by_position(position)
+        if question is None:
+            return {"error": f"Question at position {position} not found"}, 404
+        return question, 200
     except Exception as e:
         return {"error": str(e)}, 500
 
