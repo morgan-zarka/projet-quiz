@@ -160,3 +160,39 @@ def delete_all_questions():
         raise
     finally:
         conn.close()
+
+def update_question(question_id, payload):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute("BEGIN IMMEDIATE")
+
+        cursor.execute(
+            "SELECT * FROM questions WHERE id = ?",
+            (question_id,),
+        )
+        question_row = cursor.fetchone()
+
+        if question_row is None:
+            raise ValueError(f"Question {question_id} non trouvée")
+
+        cursor.execute(
+            "UPDATE questions SET titre = ?, texte = ?, img = ?, possibleAnswers = ?, position = ? WHERE id = ?",
+            (
+                payload.get("title", question_row["titre"]),
+                payload.get("text", question_row["texte"]),
+                payload.get("image", question_row["img"]),
+                json.dumps(payload.get("possibleAnswers", json.loads(question_row["possibleAnswers"]))),
+                payload.get("position", question_row["position"]),
+                question_id,
+            )
+        )
+
+        cursor.execute("COMMIT")
+    except Exception:
+        if conn.in_transaction:
+            cursor.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()

@@ -3,7 +3,7 @@ from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from jwt_utils import JwtError, build_token, decode_token
-from services.question_service import delete_all_questions, delete_question, get_question_by_position, insert_question, get_question
+from services.question_service import delete_all_questions, delete_question, get_question_by_position, insert_question, get_question, update_question
 
 app = Flask(__name__)
 CORS(app)
@@ -130,6 +130,35 @@ def get_question_route(question_id):
             return {"error": f"Question {question_id} non trouvée"}, 404
 
         return question, 200
+    except Exception as e:
+        return {"error": str(e)}, 500
+
+@app.route("/questions/<int:question_id>", methods=["PUT"])
+def update_question_route(question_id):
+    auth_header = request.headers.get("Authorization", "")
+    parts = auth_header.split()
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return {"error": "Unauthorized"}, 401
+
+    token = parts[1]
+    try:
+        subject = decode_token(token)
+    except JwtError as e:
+        return {"error": str(e)}, 401
+
+    if subject != "quiz-app-admin":
+        return {"error": "Forbidden"}, 403
+
+    payload = request.get_json(silent=True)
+    if not payload:
+        return {"error": "Invalid payload"}, 400
+
+    try:
+        update_question(question_id, payload)
+
+        return {"message": f"Question {question_id} mise à jour avec succès"}, 204
+    except ValueError as e:
+        return {"error": str(e)}, 404
     except Exception as e:
         return {"error": str(e)}, 500
 
