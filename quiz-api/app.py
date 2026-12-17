@@ -4,6 +4,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from jwt_utils import JwtError, build_token, decode_token
 from services.question_service import delete_all_questions, delete_question, get_question_by_position, insert_question, get_question, update_question
+from services.quizz_info_service import get_question_count
 
 app = Flask(__name__)
 CORS(app)
@@ -17,7 +18,10 @@ def hello_world():
 
 @app.route('/quiz-info', methods=['GET'])
 def GetQuizInfo():
-	return {"size": 0, "scores": []}, 200
+	return {
+        "size": get_question_count(),
+        "scores": []
+    }, 200
 
 @app.route('/login', methods=['POST'])
 def login():
