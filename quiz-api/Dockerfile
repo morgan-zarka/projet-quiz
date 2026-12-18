@@ -1,30 +1,24 @@
-# Image de l'API basée sur une image python
 FROM python:3.15-alpine
 
-# Création et positionnement du répertoire par défaut dans le container
 WORKDIR /app
 
-# Copie du fichier requirements local (machine hôte) vers le container 
-# (répertoire /app, car il s'agit du WORKDIR)
 COPY requirements.txt requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Installation des dépendances dans le container
-RUN pip install -r requirements.txt
+ENV FLASK_DEBUG=0 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    QUIZ_DB_PATH=/app/data/db.db
 
-# Creation d'une base vide
-RUN touch quiz.db
+RUN addgroup -S -g 10001 quiz && adduser -S -u 10001 -G quiz quiz \
+    && mkdir -p /app/data && chown 10001:10001 /app/data
 
-# Variables d'environement de production
-ENV FLASK_DEBUG=0
-ENV FLASK_ENV=production
-ENV FLASK_APP=app.py
+COPY app.py jwt_utils.py ./
+COPY models/ models/
+COPY services/ services/
 
-# Copie de l'ensemble du code + dépendances
-COPY . .
+USER 10001:10001
+EXPOSE 5000
 
-# Informations sur l'image
-LABEL maintainer="Nom Prénom <nom.prénom@esiee.fr>" \
-    version="1.0"
-
-# Commande de démarrage du serveur gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app", "--log-level", "info", "--error-logfile", "-", "--access-logfile", "-"]
+# Initialisation sans effacer les données existantes, puis serveur de production.
+CMD ["sh", "-c", "python -m services.database && exec gunicorn --bind 0.0.0.0:5000 --preload --access-logfile - app:app"]
