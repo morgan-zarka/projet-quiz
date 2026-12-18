@@ -1,3 +1,6 @@
+from functools import wraps
+
+from services.database import rebuild_database
 from flask import Flask, request
 from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -10,6 +13,35 @@ app = Flask(__name__)
 CORS(app)
 
 ADMIN_PASSWORD_HASH = generate_password_hash("admin1234")
+
+def require_admin(handler):
+    @wraps(handler)
+    def authenticated(*args, **kwargs):
+        auth_header = request.headers.get("Authorization", "")
+        parts = auth_header.split()
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            return {"error": "Unauthorized"}, 401
+
+        token = parts[1]
+        try:
+            subject = decode_token(token)
+        except JwtError as e:
+            return {"error": str(e)}, 401
+
+        if subject != "quiz-app-admin":
+            return {"error": "Forbidden"}, 403
+
+        return handler(*args, **kwargs)
+
+    return authenticated
+
+
+@app.post("/rebuild-db")
+@require_admin
+def rebuild_db_route():
+    rebuild_database()
+    return "Ok", 200
+
 
 @app.route('/')
 def hello_world():
@@ -39,21 +71,8 @@ def login():
     return {"error": "Unauthorized"}, 401
 
 @app.route("/questions", methods=["POST"])
+@require_admin
 def post_question_route():
-    auth_header = request.headers.get("Authorization", "")
-    parts = auth_header.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return {"error": "Unauthorized"}, 401
-
-    token = parts[1]
-    try:
-        subject = decode_token(token)
-    except JwtError as e:
-        return {"error": str(e)}, 401
-
-    if subject != "quiz-app-admin":
-        return {"error": "Forbidden"}, 403
-
     payload = request.get_json(silent=True)
     if not payload:
         return {"error": "Invalid payload"}, 400
@@ -65,21 +84,8 @@ def post_question_route():
         return {"error": str(e)}, 500
 
 @app.route("/questions/<int:question_id>", methods=["DELETE"])
+@require_admin
 def delete_question_route(question_id):
-    auth_header = request.headers.get("Authorization", "")
-    parts = auth_header.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return {"error": "Unauthorized"}, 401
-
-    token = parts[1]
-    try:
-        subject = decode_token(token)
-    except JwtError as e:
-        return {"error": str(e)}, 401
-
-    if subject != "quiz-app-admin":
-        return {"error": "Forbidden"}, 403
-
     try:
         delete_question(question_id)
         return {}, 204
@@ -89,21 +95,8 @@ def delete_question_route(question_id):
         return {"error": str(e)}, 500
 
 @app.route("/questions/all", methods=["DELETE"])
+@require_admin
 def delete_all_questions_route():
-    auth_header = request.headers.get("Authorization", "")
-    parts = auth_header.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return {"error": "Unauthorized"}, 401
-
-    token = parts[1]
-    try:
-        subject = decode_token(token)
-    except JwtError as e:
-        return {"error": str(e)}, 401
-
-    if subject != "quiz-app-admin":
-        return {"error": "Forbidden"}, 403
-
     try:
         delete_all_questions()
         return {}, 204
@@ -138,21 +131,8 @@ def get_question_route(question_id):
         return {"error": str(e)}, 500
 
 @app.route("/questions/<int:question_id>", methods=["PUT"])
+@require_admin
 def update_question_route(question_id):
-    auth_header = request.headers.get("Authorization", "")
-    parts = auth_header.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return {"error": "Unauthorized"}, 401
-
-    token = parts[1]
-    try:
-        subject = decode_token(token)
-    except JwtError as e:
-        return {"error": str(e)}, 401
-
-    if subject != "quiz-app-admin":
-        return {"error": "Forbidden"}, 403
-
     payload = request.get_json(silent=True)
     if not payload:
         return {"error": "Invalid payload"}, 400

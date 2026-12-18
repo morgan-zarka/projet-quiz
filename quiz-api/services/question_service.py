@@ -1,13 +1,5 @@
 import json
-import sqlite3
-
-DB_PATH = "db.db"
-
-
-def get_db_connection():
-    conn = sqlite3.connect(DB_PATH, isolation_level=None)
-    conn.row_factory = sqlite3.Row
-    return conn
+from services.database import get_db_connection
 
 
 def _validate_question(question_data):

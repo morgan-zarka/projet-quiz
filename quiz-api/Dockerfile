@@ -11,9 +11,6 @@ COPY requirements.txt requirements.txt
 # Installation des dépendances dans le container
 RUN pip install -r requirements.txt
 
-# Creation d'une base vide
-RUN touch quiz.db
-
 # Variables d'environement de production
 ENV FLASK_DEBUG=0
 ENV FLASK_ENV=production
