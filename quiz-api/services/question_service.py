@@ -1,4 +1,6 @@
 import json
+
+from models.question import Question
 from services.database import get_db_connection
 
 
@@ -6,44 +8,30 @@ class QuestionNotFound(ValueError):
     pass
 
 
-def _validate_question(question_data):
-    if not isinstance(question_data, dict):
-        raise ValueError("Payload JSON invalide")
+def _question_from_row(row):
+    return Question(
+        id=row["id"],
+        position=row["position"],
+        title=row["titre"],
+        text=row["texte"],
+        image=row["img"],
+        possible_answers=json.loads(row["possibleAnswers"]),
+    )
 
-    position = question_data.get("position")
-    if isinstance(position, bool) or not isinstance(position, int) or position < 1:
-        raise ValueError("Le champ 'position' doit être un entier >= 1")
 
-    for field in ("title", "text"):
-        if not isinstance(question_data.get(field), str) or not question_data[field].strip():
-            raise ValueError(f"Le champ '{field}' est requis")
-
-    possible_answers = question_data.get("possibleAnswers")
-    if not isinstance(possible_answers, list) or not possible_answers:
-        raise ValueError("Le champ 'possibleAnswers' doit être une liste non vide")
-
-    for answer in possible_answers:
-        if (
-            not isinstance(answer, dict)
-            or not isinstance(answer.get("text"), str)
-            or not answer["text"].strip()
-            or not isinstance(answer.get("isCorrect"), bool)
-        ):
-            raise ValueError("Chaque réponse doit contenir un texte et un booléen 'isCorrect'")
-
-    if sum(answer["isCorrect"] for answer in possible_answers) != 1:
-        raise ValueError("Une question doit avoir exactement une bonne réponse")
-
-    image = question_data.get("image")
-    if image is not None and not isinstance(image, str):
-        raise ValueError("Le champ 'image' doit être une chaîne ou null")
-
-    return position, question_data["title"], question_data["text"], image, possible_answers
+def _question_sql_values(question):
+    return (
+        question.title,
+        question.text,
+        question.image,
+        question.position,
+        json.dumps(question.possible_answers),
+    )
 
 
 def insert_question(question_data):
-    position, title, text, image, possible_answers = _validate_question(question_data)
-    possible_answers_json = json.dumps(possible_answers)
+    question = Question.from_json(question_data)
+    position = question.position
 
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -68,7 +56,7 @@ def insert_question(question_data):
             INSERT INTO questions (titre, texte, img, position, possibleAnswers)
             VALUES (?, ?, ?, ?, ?)
             """,
-            (title, text, image, position, possible_answers_json),
+            _question_sql_values(question),
         )
 
         new_question_id = cursor.lastrowid
@@ -95,16 +83,7 @@ def get_question(question_id):
         if question_row is None:
             return None
 
-        question = {
-            "id": question_row["id"],
-            "position": question_row["position"],
-            "title": question_row["titre"],
-            "text": question_row["texte"],
-            "image": question_row["img"],
-            "possibleAnswers": json.loads(question_row["possibleAnswers"]),
-        }
-
-        return question
+        return _question_from_row(question_row).to_json()
     finally:
         conn.close()
 
@@ -122,16 +101,7 @@ def get_question_by_position(position):
         if question_row is None:
             return None
 
-        question = {
-            "id": question_row["id"],
-            "position": question_row["position"],
-            "title": question_row["titre"],
-            "text": question_row["texte"],
-            "image": question_row["img"],
-            "possibleAnswers": json.loads(question_row["possibleAnswers"]),
-        }
-
-        return question
+        return _question_from_row(question_row).to_json()
     finally:
         conn.close()
 
@@ -203,14 +173,10 @@ def update_question(question_id, payload):
         if question_row is None:
             raise QuestionNotFound(f"Question {question_id} non trouvée")
 
-        old_pos = question_row["position"]
-        new_pos, title, text, image, possible_answers = _validate_question({
-            "position": payload.get("position", old_pos),
-            "title": payload.get("title", question_row["titre"]),
-            "text": payload.get("text", question_row["texte"]),
-            "image": payload.get("image", question_row["img"]),
-            "possibleAnswers": payload.get("possibleAnswers", json.loads(question_row["possibleAnswers"])),
-        })
+        existing_question = _question_from_row(question_row)
+        updated_question = Question.from_json(existing_question.to_json() | payload)
+        old_pos = existing_question.position
+        new_pos = updated_question.position
 
         count = cursor.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
         if new_pos > count:
@@ -236,17 +202,10 @@ def update_question(question_id, payload):
             )
 
         cursor.execute(
-            """UPDATE questions 
-               SET titre = ?, texte = ?, img = ?, possibleAnswers = ?, position = ? 
+            """UPDATE questions
+               SET titre = ?, texte = ?, img = ?, position = ?, possibleAnswers = ?
                WHERE id = ?""",
-            (
-                title,
-                text,
-                image,
-                json.dumps(possible_answers),
-                new_pos,
-                question_id,
-            ),
+            (*_question_sql_values(updated_question), question_id),
         )
 
         cursor.execute("COMMIT")

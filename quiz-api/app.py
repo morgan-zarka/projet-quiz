@@ -1,8 +1,10 @@
 from functools import wraps
+import os
 
 from services.database import rebuild_database
 from flask import Flask, request
 from flask_cors import CORS
+from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from jwt_utils import JwtError, build_token, decode_token
@@ -11,9 +13,27 @@ from services.question_service import QuestionNotFound, delete_all_questions, de
 from services.quizz_info_service import get_quiz_info
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 1_000_000
 CORS(app)
 
-ADMIN_PASSWORD_HASH = generate_password_hash("admin1234")
+ADMIN_PASSWORD_HASH = generate_password_hash(os.environ.get("QUIZ_ADMIN_PASSWORD", "admin1234"))
+
+
+@app.before_request
+def enforce_request_size():
+    limit = app.config["MAX_CONTENT_LENGTH"]
+    if request.content_length is None and "wsgi.input_terminated" in request.environ:
+        # Lire un octet de plus pour détecter les corps sans Content-Length trop longs.
+        request.max_content_length = limit + 1
+
+    if len(request.get_data(cache=True)) > limit:
+        raise RequestEntityTooLarge()
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def request_too_large(error):
+    return {"error": "La requête dépasse la limite de 1 Mo"}, 413
+
 
 def require_admin(handler):
     @wraps(handler)
