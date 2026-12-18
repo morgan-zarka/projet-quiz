@@ -1,0 +1,515 @@
+{
+  "info": {
+    "name": "Data generation - Culture numérique et informatique",
+    "description": "Collection indépendante pour recréer le quiz personnalisé de 10 questions. Attention : la reconstruction efface les questions et tous les scores de la base ciblée. Renseigner baseUrl et pwd dans les variables (ou dans un environnement Postman), puis lancer la collection entière dans l’ordre. Le jeton est obtenu par /login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5001",
+      "type": "string"
+    },
+    {
+      "key": "pwd",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Connexion administrateur",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"password\": \"{{pwd}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) {",
+              "    const token = pm.response.json().token;",
+              "    pm.test(\"Jeton administrateur fourni\", function () { pm.expect(token).to.be.a(\"string\").and.not.empty; });",
+              "    if (typeof token === \"string\" && token.length > 0) { pm.collectionVariables.set(\"dataGenerationToken\", token); }",
+              "    else { pm.execution.setNextRequest(null); }",
+              "}",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Reconstruire la base",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/rebuild-db",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Efface toutes les questions et participations avant de recréer les tables."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Base reconstruite\", function () { pm.response.to.have.body(\"Ok\"); });",
+              "if (pm.response.text() !== \"Ok\") { pm.execution.setNextRequest(null); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Question 1 : Réseaux",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/questions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"position\": 1,\n  \"title\": \"Réseaux\",\n  \"text\": \"Quel protocole permet de traduire un nom de domaine en adresse IP ?\",\n  \"image\": null,\n  \"possibleAnswers\": [\n    {\n      \"text\": \"HTTP\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"DNS\",\n      \"isCorrect\": true\n    },\n    {\n      \"text\": \"SMTP\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"SSH\",\n      \"isCorrect\": false\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test(\"Question enregistrée\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); }); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Question 2 : Programmation",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/questions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"position\": 2,\n  \"title\": \"Programmation\",\n  \"text\": \"Quelle structure suit le principe « premier entré, premier sorti » (FIFO) ?\",\n  \"image\": null,\n  \"possibleAnswers\": [\n    {\n      \"text\": \"Une file\",\n      \"isCorrect\": true\n    },\n    {\n      \"text\": \"Une pile\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"Un arbre binaire\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"Un dictionnaire\",\n      \"isCorrect\": false\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test(\"Question enregistrée\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); }); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Question 3 : Cybersécurité",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/questions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"position\": 3,\n  \"title\": \"Cybersécurité\",\n  \"text\": \"Quel mécanisme demande une seconde preuve d'identité en plus du mot de passe ?\",\n  \"image\": null,\n  \"possibleAnswers\": [\n    {\n      \"text\": \"La compression de fichiers\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"Le cache HTTP\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"La défragmentation\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"L'authentification à deux facteurs\",\n      \"isCorrect\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test(\"Question enregistrée\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); }); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Question 4 : Bases de données",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/questions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"position\": 4,\n  \"title\": \"Bases de données\",\n  \"text\": \"Quel mot-clé SQL permet de filtrer les lignes selon une condition ?\",\n  \"image\": null,\n  \"possibleAnswers\": [\n    {\n      \"text\": \"ORDER BY\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"SELECT\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"WHERE\",\n      \"isCorrect\": true\n    },\n    {\n      \"text\": \"JOIN\",\n      \"isCorrect\": false\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test(\"Question enregistrée\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); }); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Question 5 : Architecture web",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/questions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"position\": 5,\n  \"title\": \"Architecture web\",\n  \"text\": \"Que signifie le code de statut HTTP 404 ?\",\n  \"image\": null,\n  \"possibleAnswers\": [\n    {\n      \"text\": \"Ressource introuvable\",\n      \"isCorrect\": true\n    },\n    {\n      \"text\": \"Requête réussie\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"Accès interdit\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"Erreur interne du serveur\",\n      \"isCorrect\": false\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test(\"Question enregistrée\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); }); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Question 6 : Gestion de versions",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/questions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"position\": 6,\n  \"title\": \"Gestion de versions\",\n  \"text\": \"Quelle commande Git crée un commit à partir des modifications déjà indexées ?\",\n  \"image\": null,\n  \"possibleAnswers\": [\n    {\n      \"text\": \"git pull\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"git clone\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"git status\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"git commit\",\n      \"isCorrect\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test(\"Question enregistrée\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); }); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Question 7 : Algorithmique",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/questions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"position\": 7,\n  \"title\": \"Algorithmique\",\n  \"text\": \"Dans quel cas peut-on utiliser directement une recherche binaire dans un tableau ?\",\n  \"image\": null,\n  \"possibleAnswers\": [\n    {\n      \"text\": \"Lorsque le tableau est vide uniquement\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"Lorsque le tableau est trié\",\n      \"isCorrect\": true\n    },\n    {\n      \"text\": \"Lorsque tous les éléments sont identiques uniquement\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"Lorsque les éléments sont dans un ordre aléatoire\",\n      \"isCorrect\": false\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test(\"Question enregistrée\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); }); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Question 8 : Représentation des données",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/questions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"position\": 8,\n  \"title\": \"Représentation des données\",\n  \"text\": \"Combien de valeurs distinctes peut représenter un octet ?\",\n  \"image\": null,\n  \"possibleAnswers\": [\n    {\n      \"text\": \"8\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"128\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"256\",\n      \"isCorrect\": true\n    },\n    {\n      \"text\": \"1024\",\n      \"isCorrect\": false\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test(\"Question enregistrée\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); }); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Question 9 : Systèmes",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/questions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"position\": 9,\n  \"title\": \"Systèmes\",\n  \"text\": \"Quel composant d'un ordinateur conserve habituellement les données même après extinction ?\",\n  \"image\": null,\n  \"possibleAnswers\": [\n    {\n      \"text\": \"Un registre du processeur\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"La mémoire vive (RAM)\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"Le cache du processeur\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"Un SSD\",\n      \"isCorrect\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test(\"Question enregistrée\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); }); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Question 10 : Culture du Web",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/questions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{dataGenerationToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"position\": 10,\n  \"title\": \"Culture du Web\",\n  \"text\": \"Quel langage sert principalement à décrire la structure d'une page web ?\",\n  \"image\": null,\n  \"possibleAnswers\": [\n    {\n      \"text\": \"HTML\",\n      \"isCorrect\": true\n    },\n    {\n      \"text\": \"CSS\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"SQL\",\n      \"isCorrect\": false\n    },\n    {\n      \"text\": \"Python\",\n      \"isCorrect\": false\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test(\"Question enregistrée\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); }); }",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Vérifier le quiz et le classement vide",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/quiz-info"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"10 questions et aucun score\", function () {",
+              "    const info = pm.response.json();",
+              "    pm.expect(info.size).to.equal(10);",
+              "    pm.expect(info.scores).to.deep.equal([]);",
+              "});",
+              "pm.collectionVariables.unset(\"dataGenerationToken\");",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
