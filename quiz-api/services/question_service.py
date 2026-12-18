@@ -2,6 +2,10 @@ import json
 from services.database import get_db_connection
 
 
+class QuestionNotFound(ValueError):
+    pass
+
+
 def _validate_question(question_data):
     if not isinstance(question_data, dict):
         raise ValueError("Payload JSON invalide")
@@ -15,8 +19,20 @@ def _validate_question(question_data):
             raise ValueError(f"Le champ '{field}' est requis")
 
     possible_answers = question_data.get("possibleAnswers")
-    if not isinstance(possible_answers, list):
-        raise ValueError("Le champ 'possibleAnswers' doit être une liste")
+    if not isinstance(possible_answers, list) or not possible_answers:
+        raise ValueError("Le champ 'possibleAnswers' doit être une liste non vide")
+
+    for answer in possible_answers:
+        if (
+            not isinstance(answer, dict)
+            or not isinstance(answer.get("text"), str)
+            or not answer["text"].strip()
+            or not isinstance(answer.get("isCorrect"), bool)
+        ):
+            raise ValueError("Chaque réponse doit contenir un texte et un booléen 'isCorrect'")
+
+    if sum(answer["isCorrect"] for answer in possible_answers) != 1:
+        raise ValueError("Une question doit avoir exactement une bonne réponse")
 
     image = question_data.get("image")
     if image is not None and not isinstance(image, str):
@@ -34,6 +50,10 @@ def insert_question(question_data):
 
     try:
         cursor.execute("BEGIN IMMEDIATE")
+
+        count = cursor.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
+        if position > count + 1:
+            raise ValueError("La position dépasse la taille du quiz")
 
         cursor.execute(
             "UPDATE questions SET position = -(position + 1) WHERE position >= ?",
@@ -168,6 +188,9 @@ def delete_all_questions():
         conn.close()
 
 def update_question(question_id, payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Payload JSON invalide")
+
     conn = get_db_connection()
     cursor = conn.cursor()
 
@@ -178,13 +201,23 @@ def update_question(question_id, payload):
         question_row = cursor.fetchone()
 
         if question_row is None:
-            raise ValueError(f"Question {question_id} non trouvée")
+            raise QuestionNotFound(f"Question {question_id} non trouvée")
 
         old_pos = question_row["position"]
-        new_pos = payload.get("position", old_pos)
+        new_pos, title, text, image, possible_answers = _validate_question({
+            "position": payload.get("position", old_pos),
+            "title": payload.get("title", question_row["titre"]),
+            "text": payload.get("text", question_row["texte"]),
+            "image": payload.get("image", question_row["img"]),
+            "possibleAnswers": payload.get("possibleAnswers", json.loads(question_row["possibleAnswers"])),
+        })
+
+        count = cursor.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
+        if new_pos > count:
+            raise ValueError("La position dépasse la taille du quiz")
 
         if new_pos != old_pos:
-            cursor.execute("UPDATE questions SET position = -999999 WHERE id = ?", (question_id,))
+            cursor.execute("UPDATE questions SET position = 0 WHERE id = ?", (question_id,))
 
             if new_pos < old_pos:
                 cursor.execute(
@@ -207,10 +240,10 @@ def update_question(question_id, payload):
                SET titre = ?, texte = ?, img = ?, possibleAnswers = ?, position = ? 
                WHERE id = ?""",
             (
-                payload.get("title", question_row["titre"]),
-                payload.get("text", question_row["texte"]),
-                payload.get("image", question_row["img"]),
-                json.dumps(payload.get("possibleAnswers", json.loads(question_row["possibleAnswers"]))),
+                title,
+                text,
+                image,
+                json.dumps(possible_answers),
                 new_pos,
                 question_id,
             ),

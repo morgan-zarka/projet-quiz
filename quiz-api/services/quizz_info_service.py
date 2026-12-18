@@ -1,13 +1,18 @@
-from services.database import get_db_connection
+from contextlib import closing
+
+from services.database import ensure_participations_table, get_db_connection
 
 
-def get_question_count():
-    conn = get_db_connection()
-    cursor = conn.cursor()
+def get_quiz_info():
+    with closing(get_db_connection()) as connection, connection:
+        ensure_participations_table(connection)
+        connection.execute("BEGIN")
 
-    try:
-        cursor.execute("SELECT COUNT(*) FROM questions")
-        count_row = cursor.fetchone()
-        return count_row[0] if count_row else 0
-    finally:
-        conn.close()
+        size = connection.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
+        scores = connection.execute("""
+            SELECT player_name AS playerName, score, date
+            FROM participations
+            ORDER BY score DESC, id ASC
+        """).fetchall()
+
+        return {"size": size, "scores": [dict(score) for score in scores]}

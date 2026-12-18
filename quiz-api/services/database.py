@@ -11,10 +11,22 @@ def get_db_connection():
     return connection
 
 
+def ensure_participations_table(connection):
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS participations (
+            id INTEGER PRIMARY KEY,
+            player_name TEXT NOT NULL,
+            score INTEGER NOT NULL CHECK (score >= 0),
+            date TEXT NOT NULL
+        )
+    """)
+
+
 def rebuild_database():
     with closing(get_db_connection()) as connection:
         connection.executescript("""
             BEGIN IMMEDIATE;
+            DROP TABLE IF EXISTS participations;
             DROP TABLE IF EXISTS questions;
             CREATE TABLE questions (
                 id INTEGER PRIMARY KEY,
@@ -24,5 +36,6 @@ def rebuild_database():
                 position INTEGER NOT NULL UNIQUE,
                 possibleAnswers TEXT NOT NULL
             );
-            COMMIT;
         """)
+        ensure_participations_table(connection)
+        connection.commit()

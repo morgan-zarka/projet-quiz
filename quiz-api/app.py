@@ -6,8 +6,9 @@ from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from jwt_utils import JwtError, build_token, decode_token
-from services.question_service import delete_all_questions, delete_question, get_question_by_position, insert_question, get_question, update_question
-from services.quizz_info_service import get_question_count
+from services.participation_service import delete_all_participations, submit_participation
+from services.question_service import QuestionNotFound, delete_all_questions, delete_question, get_question_by_position, insert_question, get_question, update_question
+from services.quizz_info_service import get_quiz_info
 
 app = Flask(__name__)
 CORS(app)
@@ -50,10 +51,22 @@ def hello_world():
 
 @app.route('/quiz-info', methods=['GET'])
 def GetQuizInfo():
-	return {
-        "size": get_question_count(),
-        "scores": []
-    }, 200
+    return get_quiz_info(), 200
+
+
+@app.post("/participations")
+def post_participation_route():
+    try:
+        return submit_participation(request.get_json(silent=True)), 200
+    except ValueError as e:
+        return {"error": str(e)}, 400
+
+
+@app.delete("/participations/all")
+@require_admin
+def delete_all_participations_route():
+    delete_all_participations()
+    return "", 204
 
 @app.route('/login', methods=['POST'])
 def login():
@@ -80,6 +93,8 @@ def post_question_route():
     try:
         question_id = insert_question(payload)
         return {"id": question_id}, 200
+    except ValueError as e:
+        return {"error": str(e)}, 400
     except Exception as e:
         return {"error": str(e)}, 500
 
@@ -141,8 +156,10 @@ def update_question_route(question_id):
         update_question(question_id, payload)
 
         return {"message": f"Question {question_id} mise à jour avec succès"}, 204
-    except ValueError as e:
+    except QuestionNotFound as e:
         return {"error": str(e)}, 404
+    except ValueError as e:
+        return {"error": str(e)}, 400
     except Exception as e:
         return {"error": str(e)}, 500
 
