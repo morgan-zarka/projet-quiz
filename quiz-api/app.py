@@ -1,15 +1,68 @@
+from functools import wraps
+import os
+
+from services.database import rebuild_database
 from flask import Flask, request
 from flask_cors import CORS
+from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from jwt_utils import JwtError, build_token, decode_token
-from services.question_service import delete_all_questions, delete_question, get_question_by_position, insert_question, get_question, update_question
-from services.quizz_info_service import get_question_count
+from services.participation_service import delete_all_participations, submit_participation
+from services.question_service import QuestionNotFound, delete_all_questions, delete_question, get_question_by_position, insert_question, get_question, update_question
+from services.quizz_info_service import get_quiz_info
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 1_000_000
 CORS(app)
 
-ADMIN_PASSWORD_HASH = generate_password_hash("admin1234")
+ADMIN_PASSWORD_HASH = generate_password_hash(os.environ.get("QUIZ_ADMIN_PASSWORD", "admin1234"))
+
+
+@app.before_request
+def enforce_request_size():
+    limit = app.config["MAX_CONTENT_LENGTH"]
+    if request.content_length is None and "wsgi.input_terminated" in request.environ:
+        # Lire un octet de plus pour détecter les corps sans Content-Length trop longs.
+        request.max_content_length = limit + 1
+
+    if len(request.get_data(cache=True)) > limit:
+        raise RequestEntityTooLarge()
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def request_too_large(error):
+    return {"error": "La requête dépasse la limite de 1 Mo"}, 413
+
+
+def require_admin(handler):
+    @wraps(handler)
+    def authenticated(*args, **kwargs):
+        auth_header = request.headers.get("Authorization", "")
+        parts = auth_header.split()
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            return {"error": "Unauthorized"}, 401
+
+        token = parts[1]
+        try:
+            subject = decode_token(token)
+        except JwtError as e:
+            return {"error": str(e)}, 401
+
+        if subject != "quiz-app-admin":
+            return {"error": "Forbidden"}, 403
+
+        return handler(*args, **kwargs)
+
+    return authenticated
+
+
+@app.post("/rebuild-db")
+@require_admin
+def rebuild_db_route():
+    rebuild_database()
+    return "Ok", 200
+
 
 @app.route('/')
 def hello_world():
@@ -18,10 +71,22 @@ def hello_world():
 
 @app.route('/quiz-info', methods=['GET'])
 def GetQuizInfo():
-	return {
-        "size": get_question_count(),
-        "scores": []
-    }, 200
+    return get_quiz_info(), 200
+
+
+@app.post("/participations")
+def post_participation_route():
+    try:
+        return submit_participation(request.get_json(silent=True)), 200
+    except ValueError as e:
+        return {"error": str(e)}, 400
+
+
+@app.delete("/participations/all")
+@require_admin
+def delete_all_participations_route():
+    delete_all_participations()
+    return "", 204
 
 @app.route('/login', methods=['POST'])
 def login():
@@ -39,21 +104,8 @@ def login():
     return {"error": "Unauthorized"}, 401
 
 @app.route("/questions", methods=["POST"])
+@require_admin
 def post_question_route():
-    auth_header = request.headers.get("Authorization", "")
-    parts = auth_header.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return {"error": "Unauthorized"}, 401
-
-    token = parts[1]
-    try:
-        subject = decode_token(token)
-    except JwtError as e:
-        return {"error": str(e)}, 401
-
-    if subject != "quiz-app-admin":
-        return {"error": "Forbidden"}, 403
-
     payload = request.get_json(silent=True)
     if not payload:
         return {"error": "Invalid payload"}, 400
@@ -61,25 +113,14 @@ def post_question_route():
     try:
         question_id = insert_question(payload)
         return {"id": question_id}, 200
+    except ValueError as e:
+        return {"error": str(e)}, 400
     except Exception as e:
         return {"error": str(e)}, 500
 
 @app.route("/questions/<int:question_id>", methods=["DELETE"])
+@require_admin
 def delete_question_route(question_id):
-    auth_header = request.headers.get("Authorization", "")
-    parts = auth_header.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return {"error": "Unauthorized"}, 401
-
-    token = parts[1]
-    try:
-        subject = decode_token(token)
-    except JwtError as e:
-        return {"error": str(e)}, 401
-
-    if subject != "quiz-app-admin":
-        return {"error": "Forbidden"}, 403
-
     try:
         delete_question(question_id)
         return {}, 204
@@ -89,21 +130,8 @@ def delete_question_route(question_id):
         return {"error": str(e)}, 500
 
 @app.route("/questions/all", methods=["DELETE"])
+@require_admin
 def delete_all_questions_route():
-    auth_header = request.headers.get("Authorization", "")
-    parts = auth_header.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return {"error": "Unauthorized"}, 401
-
-    token = parts[1]
-    try:
-        subject = decode_token(token)
-    except JwtError as e:
-        return {"error": str(e)}, 401
-
-    if subject != "quiz-app-admin":
-        return {"error": "Forbidden"}, 403
-
     try:
         delete_all_questions()
         return {}, 204
@@ -138,21 +166,8 @@ def get_question_route(question_id):
         return {"error": str(e)}, 500
 
 @app.route("/questions/<int:question_id>", methods=["PUT"])
+@require_admin
 def update_question_route(question_id):
-    auth_header = request.headers.get("Authorization", "")
-    parts = auth_header.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return {"error": "Unauthorized"}, 401
-
-    token = parts[1]
-    try:
-        subject = decode_token(token)
-    except JwtError as e:
-        return {"error": str(e)}, 401
-
-    if subject != "quiz-app-admin":
-        return {"error": "Forbidden"}, 403
-
     payload = request.get_json(silent=True)
     if not payload:
         return {"error": "Invalid payload"}, 400
@@ -161,8 +176,10 @@ def update_question_route(question_id):
         update_question(question_id, payload)
 
         return {"message": f"Question {question_id} mise à jour avec succès"}, 204
-    except ValueError as e:
+    except QuestionNotFound as e:
         return {"error": str(e)}, 404
+    except ValueError as e:
+        return {"error": str(e)}, 400
     except Exception as e:
         return {"error": str(e)}, 500
 

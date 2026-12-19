@@ -1,4 +1,7 @@
 venv/
-.vscode
-__pycache__
-quiz.db
+.venv/
+.vscode/
+**/__pycache__/
+db.db*
+tests/
+.env*

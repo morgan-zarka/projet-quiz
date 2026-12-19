@@ -1,6 +1,7 @@
 import jwt
 import datetime
-from werkzeug.exceptions import Unauthorized
+import os
+import secrets
 
 
 class JwtError(Exception):
@@ -12,7 +13,7 @@ class JwtError(Exception):
         super().__init__(self.message)
 
 
-secret = "V1n V0Itur3 S0uris Car0tte"
+secret = os.environ.get("QUIZ_JWT_SECRET") or secrets.token_urlsafe(32)
 expiration_in_seconds = 3600
 
 

@@ -1,20 +1,18 @@
-import sqlite3
+from contextlib import closing
 
-DB_PATH = "db.db"
+from services.database import ensure_participations_table, get_db_connection
 
 
-def get_db_connection():
-    conn = sqlite3.connect(DB_PATH, isolation_level=None)
-    conn.row_factory = sqlite3.Row
-    return conn
+def get_quiz_info():
+    with closing(get_db_connection()) as connection, connection:
+        ensure_participations_table(connection)
+        connection.execute("BEGIN")
 
-def get_question_count():
-    conn = get_db_connection()
-    cursor = conn.cursor()
+        size = connection.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
+        scores = connection.execute("""
+            SELECT player_name AS playerName, score, date
+            FROM participations
+            ORDER BY score DESC, id ASC
+        """).fetchall()
 
-    try:
-        cursor.execute("SELECT COUNT(*) FROM questions")
-        count_row = cursor.fetchone()
-        return count_row[0] if count_row else 0
-    finally:
-        conn.close()
+        return {"size": size, "scores": [dict(score) for score in scores]}
