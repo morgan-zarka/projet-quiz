@@ -7,7 +7,6 @@ const username = ref('');
 const router = useRouter();
 
 function launchNewQuiz() {
-  console.log('Launch new quiz with', username.value);
   participationStorageService.savePlayerName(username.value);
   router.push('/questions');
 }

@@ -5,11 +5,9 @@ import quizApiService from '@/services/QuizApiService';
 const registeredScores = ref([]);
 
 onMounted(async () => {
-  console.log('Home page mounted');
   try {
     const response = await quizApiService.getQuizInfo();
     registeredScores.value = response.data.scores;
-    console.log('Registered scores:', registeredScores.value);
   } catch (error) {
     console.error('Error fetching registered scores:', error);
   }

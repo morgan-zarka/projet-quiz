@@ -33,4 +33,10 @@ export default {
   getQuestion(position) {
     return this.call('get', `questions?position=${position}`);
   },
+  saveParticipation(playerName, answers) {
+    return this.call('post', 'participations', {
+      playerName: playerName,
+      answers: answers,
+    });
+  },
 };
