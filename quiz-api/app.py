@@ -9,7 +9,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from jwt_utils import JwtError, build_token, decode_token
 from services.participation_service import delete_all_participations, submit_participation
-from services.question_service import QuestionNotFound, delete_all_questions, delete_question, get_question_by_position, insert_question, get_question, update_question
+from services.question_service import QuestionNotFound, get_all_questions, delete_all_questions, delete_question, get_question_by_position, insert_question, get_question, update_question
 from services.quizz_info_service import get_quiz_info
 
 app = Flask(__name__)
@@ -92,7 +92,7 @@ def delete_all_participations_route():
 def login():
     payload = request.get_json(silent=True)
     
-    if not payload or 'password' not in payload:
+    if not isinstance(payload, dict) or not isinstance(payload.get("password"), str):
         return {"error": "Mot de passe manquant"}, 400
 
     password = payload['password']
@@ -137,6 +137,13 @@ def delete_all_questions_route():
         return {}, 204
     except Exception as e:
         return {"error": str(e)}, 500
+
+
+@app.get("/questions/all")
+@require_admin
+def get_all_questions_route():
+    return get_all_questions(), 200
+
 
 @app.route("/questions", methods=["GET"])
 def get_question_by_position_route():
