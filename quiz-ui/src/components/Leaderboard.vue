@@ -14,26 +14,30 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="leaderboard" aria-label="Classement">
-    <div v-if="registeredScores.length === 0" class="empty">Aucun score enregistré</div>
+  <div class="leaderboard-section" aria-labelledby="leaderboard-title">
+    <p class="eyebrow">Les meilleurs scores</p>
+    <h2 id="leaderboard-title">Classement</h2>
+    <section class="leaderboard" aria-label="Classement">
+      <div v-if="registeredScores.length === 0" class="empty">Aucun score enregistré</div>
 
-    <ol v-else class="scores">
-      <li
-        v-for="(scoreEntry, index) in registeredScores"
-        :key="scoreEntry.date"
-        class="score"
-        :class="{ podium: index < 3 }"
-      >
-        <span class="rank">{{ index + 1 }}</span>
+      <ol v-else class="scores">
+        <li
+          v-for="(scoreEntry, index) in registeredScores"
+          :key="scoreEntry.date"
+          class="score"
+          :class="{ podium: index < 3 }"
+        >
+          <span class="rank">{{ index + 1 }}</span>
 
-        <span class="player">
-          {{ scoreEntry.playerName }}
-        </span>
+          <span class="player">
+            {{ scoreEntry.playerName }}
+          </span>
 
-        <strong class="points"> {{ scoreEntry.score }} pts </strong>
-      </li>
-    </ol>
-  </section>
+          <strong class="points"> {{ scoreEntry.score }} pts </strong>
+        </li>
+      </ol>
+    </section>
+  </div>
 </template>
 
 <style scoped>
@@ -42,7 +46,7 @@ onMounted(async () => {
   max-width: 520px;
   margin: 0 auto;
   padding: 10px 15px;
-  max-height: 80vh;
+  max-height: 60vh;
   overflow: scroll;
 }
 
@@ -115,5 +119,23 @@ onMounted(async () => {
   border-radius: 14px;
   border-color: var(--red-border);
   color: var(--red-dark);
+}
+
+.leaderboard-section h2 {
+  margin-bottom: 16px;
+}
+
+h2 {
+  color: var(--dark-blue);
+  font-size: 2.4rem;
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.leaderboard-section {
+  padding: 40px;
+  border: 1px solid var(--red-border);
+  border-radius: 24px;
+  background: white;
 }
 </style>

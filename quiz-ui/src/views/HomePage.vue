@@ -5,11 +5,10 @@ import Leaderboard from '../components/Leaderboard.vue';
 <template>
   <div class="grid">
     <div>
-      <h2 class="scores-title">Scores enregistrés</h2>
       <leaderboard />
     </div>
     <div>
-      <div>
+      <div class="right">
         <h2 class="welcome-title">Viens tester tes connaissances !</h2>
         <router-link class="start-button" to="/new-quiz">Démarrer le quiz !</router-link>
       </div>
@@ -20,17 +19,21 @@ import Leaderboard from '../components/Leaderboard.vue';
 <style scoped>
 .grid {
   display: grid;
-  grid-template-columns: 1fr 2fr;
-  text-align: center;
+  grid-template-columns: 1fr 1fr;
   margin-top: auto;
   margin-bottom: auto;
 }
 
-.grid div {
+.grid > div {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-around;
+  padding: 35px 75px;
+}
+
+.right {
+  text-align: center;
 }
 
 .scores-title {
