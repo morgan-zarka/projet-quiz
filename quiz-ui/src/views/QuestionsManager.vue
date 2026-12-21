@@ -51,10 +51,21 @@ const endQuiz = async () => {
 </script>
 
 <template>
-  <h1>Question {{ currentQuestionPosition }} / {{ totalNumberOfQuestion }}</h1>
-  <QuestionDisplay
-    v-if="currentQuestion"
-    :currentQuestion="currentQuestion"
-    @click-on-answer="answerClickedHandler"
-  />
+  <div>
+    <h1>Question {{ currentQuestionPosition }} / {{ totalNumberOfQuestion }}</h1>
+    <QuestionDisplay
+      v-if="currentQuestion"
+      :currentQuestion="currentQuestion"
+      @click-on-answer="answerClickedHandler"
+    />
+  </div>
 </template>
+
+<style scoped>
+div {
+  display: grid;
+  margin-top: auto;
+  margin-bottom: auto;
+  padding: 0 35px;
+}
+</style>
