@@ -1,4 +1,5 @@
 import json
+from contextlib import closing
 
 from models.question import Question
 from services.database import get_db_connection
@@ -27,6 +28,14 @@ def _question_sql_values(question):
         question.position,
         json.dumps(question.possible_answers),
     )
+
+
+def get_all_questions():
+    with closing(get_db_connection()) as conn:
+        rows = conn.execute(
+            "SELECT id, position, titre AS title FROM questions ORDER BY position"
+        ).fetchall()
+        return [dict(row) for row in rows]
 
 
 def insert_question(question_data):
