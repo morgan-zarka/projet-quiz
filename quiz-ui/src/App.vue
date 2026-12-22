@@ -7,6 +7,7 @@ import { RouterLink, RouterView } from 'vue-router';
     <h1>Projet Quiz</h1>
     <RouterLink to="/">Accueil</RouterLink>
     <RouterLink to="/new-quiz">Nouveau quiz</RouterLink>
+    <RouterLink to="/admin">Administration</RouterLink>
   </header>
 
   <RouterView />
