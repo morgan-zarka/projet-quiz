@@ -13,7 +13,7 @@ ENV FLASK_DEBUG=0 \
 RUN addgroup -S -g 10001 quiz && adduser -S -u 10001 -G quiz quiz \
     && mkdir -p /app/data && chown 10001:10001 /app/data
 
-COPY app.py jwt_utils.py ./
+COPY app.py jwt_utils.py default_questions.json ./
 COPY models/ models/
 COPY services/ services/
 
