@@ -1,0 +1,242 @@
+[
+  {
+    "position": 1,
+    "title": "Réseaux",
+    "text": "Quel protocole permet de traduire un nom de domaine en adresse IP ?",
+    "image": null,
+    "possibleAnswers": [
+      {
+        "text": "HTTP",
+        "isCorrect": false
+      },
+      {
+        "text": "DNS",
+        "isCorrect": true
+      },
+      {
+        "text": "SMTP",
+        "isCorrect": false
+      },
+      {
+        "text": "SSH",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "position": 2,
+    "title": "Programmation",
+    "text": "Quelle structure suit le principe « premier entré, premier sorti » (FIFO) ?",
+    "image": null,
+    "possibleAnswers": [
+      {
+        "text": "Une file",
+        "isCorrect": true
+      },
+      {
+        "text": "Une pile",
+        "isCorrect": false
+      },
+      {
+        "text": "Un arbre binaire",
+        "isCorrect": false
+      },
+      {
+        "text": "Un dictionnaire",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "position": 3,
+    "title": "Cybersécurité",
+    "text": "Quel mécanisme demande une seconde preuve d'identité en plus du mot de passe ?",
+    "image": null,
+    "possibleAnswers": [
+      {
+        "text": "La compression de fichiers",
+        "isCorrect": false
+      },
+      {
+        "text": "Le cache HTTP",
+        "isCorrect": false
+      },
+      {
+        "text": "La défragmentation",
+        "isCorrect": false
+      },
+      {
+        "text": "L'authentification à deux facteurs",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "position": 4,
+    "title": "Bases de données",
+    "text": "Quel mot-clé SQL permet de filtrer les lignes selon une condition ?",
+    "image": null,
+    "possibleAnswers": [
+      {
+        "text": "ORDER BY",
+        "isCorrect": false
+      },
+      {
+        "text": "SELECT",
+        "isCorrect": false
+      },
+      {
+        "text": "WHERE",
+        "isCorrect": true
+      },
+      {
+        "text": "JOIN",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "position": 5,
+    "title": "Architecture web",
+    "text": "Que signifie le code de statut HTTP 404 ?",
+    "image": null,
+    "possibleAnswers": [
+      {
+        "text": "Ressource introuvable",
+        "isCorrect": true
+      },
+      {
+        "text": "Requête réussie",
+        "isCorrect": false
+      },
+      {
+        "text": "Accès interdit",
+        "isCorrect": false
+      },
+      {
+        "text": "Erreur interne du serveur",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "position": 6,
+    "title": "Gestion de versions",
+    "text": "Quelle commande Git crée un commit à partir des modifications déjà indexées ?",
+    "image": null,
+    "possibleAnswers": [
+      {
+        "text": "git pull",
+        "isCorrect": false
+      },
+      {
+        "text": "git clone",
+        "isCorrect": false
+      },
+      {
+        "text": "git status",
+        "isCorrect": false
+      },
+      {
+        "text": "git commit",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "position": 7,
+    "title": "Algorithmique",
+    "text": "Dans quel cas peut-on utiliser directement une recherche binaire dans un tableau ?",
+    "image": null,
+    "possibleAnswers": [
+      {
+        "text": "Lorsque le tableau est vide uniquement",
+        "isCorrect": false
+      },
+      {
+        "text": "Lorsque le tableau est trié",
+        "isCorrect": true
+      },
+      {
+        "text": "Lorsque tous les éléments sont identiques uniquement",
+        "isCorrect": false
+      },
+      {
+        "text": "Lorsque les éléments sont dans un ordre aléatoire",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "position": 8,
+    "title": "Représentation des données",
+    "text": "Combien de valeurs distinctes peut représenter un octet ?",
+    "image": null,
+    "possibleAnswers": [
+      {
+        "text": "8",
+        "isCorrect": false
+      },
+      {
+        "text": "128",
+        "isCorrect": false
+      },
+      {
+        "text": "256",
+        "isCorrect": true
+      },
+      {
+        "text": "1024",
+        "isCorrect": false
+      }
+    ]
+  },
+  {
+    "position": 9,
+    "title": "Systèmes",
+    "text": "Quel composant d'un ordinateur conserve habituellement les données même après extinction ?",
+    "image": null,
+    "possibleAnswers": [
+      {
+        "text": "Un registre du processeur",
+        "isCorrect": false
+      },
+      {
+        "text": "La mémoire vive (RAM)",
+        "isCorrect": false
+      },
+      {
+        "text": "Le cache du processeur",
+        "isCorrect": false
+      },
+      {
+        "text": "Un SSD",
+        "isCorrect": true
+      }
+    ]
+  },
+  {
+    "position": 10,
+    "title": "Culture du Web",
+    "text": "Quel langage sert principalement à décrire la structure d'une page web ?",
+    "image": null,
+    "possibleAnswers": [
+      {
+        "text": "HTML",
+        "isCorrect": true
+      },
+      {
+        "text": "CSS",
+        "isCorrect": false
+      },
+      {
+        "text": "SQL",
+        "isCorrect": false
+      },
+      {
+        "text": "Python",
+        "isCorrect": false
+      }
+    ]
+  }
+]

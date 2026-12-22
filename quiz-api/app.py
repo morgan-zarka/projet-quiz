@@ -1,7 +1,7 @@
 from functools import wraps
 import os
 
-from services.database import rebuild_database
+from services.database import initialize_database, rebuild_database
 from flask import Flask, request
 from flask_cors import CORS
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -15,6 +15,7 @@ from services.quizz_info_service import get_quiz_info
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 1_000_000
 CORS(app)
+initialize_database()
 
 ADMIN_PASSWORD_HASH = generate_password_hash(os.environ.get("QUIZ_ADMIN_PASSWORD", "admin1234"))
 

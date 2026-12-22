@@ -2,7 +2,7 @@ import json
 from contextlib import closing
 
 from models.question import Question
-from services.database import get_db_connection
+from services.database import get_db_connection, insert_question_row, question_sql_values
 
 
 class QuestionNotFound(ValueError):
@@ -17,16 +17,6 @@ def _question_from_row(row):
         text=row["texte"],
         image=row["img"],
         possible_answers=json.loads(row["possibleAnswers"]),
-    )
-
-
-def _question_sql_values(question):
-    return (
-        question.title,
-        question.text,
-        question.image,
-        question.position,
-        json.dumps(question.possible_answers),
     )
 
 
@@ -60,15 +50,7 @@ def insert_question(question_data):
             "UPDATE questions SET position = -position WHERE position < 0"
         )
 
-        cursor.execute(
-            """
-            INSERT INTO questions (titre, texte, img, position, possibleAnswers)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            _question_sql_values(question),
-        )
-
-        new_question_id = cursor.lastrowid
+        new_question_id = insert_question_row(cursor, question)
         cursor.execute("COMMIT")
         return new_question_id
     except Exception:
@@ -214,7 +196,7 @@ def update_question(question_id, payload):
             """UPDATE questions
                SET titre = ?, texte = ?, img = ?, position = ?, possibleAnswers = ?
                WHERE id = ?""",
-            (*_question_sql_values(updated_question), question_id),
+            (*question_sql_values(updated_question), question_id),
         )
 
         cursor.execute("COMMIT")

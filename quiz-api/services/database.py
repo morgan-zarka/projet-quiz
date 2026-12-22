@@ -1,9 +1,13 @@
+import json
 import sqlite3
 import os
 from contextlib import closing
 from pathlib import Path
 
+from models.question import Question
+
 DB_PATH = Path(os.environ.get("QUIZ_DB_PATH", Path(__file__).resolve().parents[1] / "db.db"))
+DEFAULT_QUESTIONS_PATH = Path(__file__).resolve().parents[1] / "default_questions.json"
 
 
 def get_db_connection():
@@ -36,12 +40,46 @@ def ensure_questions_table(connection):
     """)
 
 
+def question_sql_values(question):
+    return (
+        question.title,
+        question.text,
+        question.image,
+        question.position,
+        json.dumps(question.possible_answers),
+    )
+
+
+def insert_question_row(cursor, question):
+    cursor.execute(
+        """
+        INSERT INTO questions (titre, texte, img, position, possibleAnswers)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        question_sql_values(question),
+    )
+    return cursor.lastrowid
+
+
 def initialize_database():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with closing(get_db_connection()) as connection, connection:
         connection.execute("BEGIN IMMEDIATE")
         ensure_questions_table(connection)
         ensure_participations_table(connection)
+
+        #En gros on check si la DB a déjà été initialisé une fois
+        version = connection.execute("PRAGMA user_version").fetchone()[0]
+        if version != 0:
+            return
+
+        if connection.execute("SELECT 1 FROM questions LIMIT 1").fetchone() is None:
+            questions = json.loads(DEFAULT_QUESTIONS_PATH.read_text(encoding="utf-8"))
+            cursor = connection.cursor()
+            for payload in questions:
+                insert_question_row(cursor, Question.from_json(payload))
+
+        connection.execute("PRAGMA user_version = 1")
 
 
 def rebuild_database():
